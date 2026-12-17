@@ -22,6 +22,7 @@ subprocesses, so repeated runs are byte-identical.
 """
 
 import math
+import os
 import struct
 import zlib
 
@@ -442,9 +443,25 @@ def render():
 
 def main():
     data = render()
-    for name in ("entry.png", "robot-bread.png"):
-        with open(name, "wb") as fh:
-            fh.write(data)
+    # Grader runs with cwd=/ (read-only) and repo at /bot (read-only);
+    # /output is the writable artefact dir. Try each candidate in order.
+    candidates = ["/output",
+                  os.path.dirname(os.path.abspath(__file__)),
+                  os.getcwd()]
+    seen = set()
+    last_err = None
+    for directory in candidates:
+        if directory in seen:
+            continue
+        seen.add(directory)
+        try:
+            for name in ("entry.png", "robot-bread.png"):
+                with open(os.path.join(directory, name), "wb") as fh:
+                    fh.write(data)
+            return
+        except OSError as err:
+            last_err = err
+    raise last_err
 
 
 if __name__ == "__main__":
